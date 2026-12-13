@@ -1,0 +1,477 @@
+/*
+  PROJECT: BIRTHDAY BOMB
+  BOARD: NodeMCU V3 (ESP8266)
+
+  OLED: SSD1306 128x64, I2C 0x3C
+  BRANDING: ER. TAHIR INSIGHTS
+
+  BUZZER: BC547 transistor driver
+*/
+
+// ---------------- LIBRARIES ----------------
+
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+// ---------------- OLED ----------------
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+
+Adafruit_SSD1306 display(
+  SCREEN_WIDTH,
+  SCREEN_HEIGHT,
+  &Wire,
+  OLED_RESET
+);
+
+// ---------------- PIN CONNECTIONS ----------------
+
+#define RED_LED     D5
+#define GREEN_LED   D6
+#define YELLOW_LED  D7
+
+#define BUTTON_PIN  D4
+#define BUZZER_PIN  D0
+
+// ---------------- LED FUNCTIONS ----------------
+
+void allLEDsOff() {
+  digitalWrite(RED_LED, LOW);
+  digitalWrite(GREEN_LED, LOW);
+  digitalWrite(YELLOW_LED, LOW);
+}
+
+// ---------------- STANDBY SCREEN ----------------
+
+void standbyScreen() {
+
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+
+  display.setTextSize(2);
+  display.setCursor(16, 8);
+  display.println("BIRTHDAY");
+
+  display.setCursor(40, 30);
+  display.println("BOMB");
+
+  display.setTextSize(1);
+  display.setCursor(20, 55);
+  display.println("PRESS BUTTON");
+
+  display.display();
+}
+
+// ---------------- CAPACITOR WARNING ----------------
+
+void capacitorWarning() {
+
+  for (int p = 0; p <= 100; p += 5) {
+
+    display.clearDisplay();
+
+    display.setTextSize(1);
+    display.setCursor(24, 2);
+    display.println("SYSTEM ACTIVATED");
+
+    display.setCursor(28, 17);
+    display.println("CHARGING...");
+
+    // Capacitor body
+    display.drawRect(35, 31, 58, 18, SSD1306_WHITE);
+    display.drawLine(93, 35, 101, 35, SSD1306_WHITE);
+    display.drawLine(93, 44, 101, 44, SSD1306_WHITE);
+
+    // Charging bar
+    display.fillRect(38, 34, (p * 52) / 100, 12,
+                     SSD1306_WHITE);
+
+    display.setCursor(50, 53);
+    display.print(p);
+    display.print("%");
+
+    display.display();
+
+    digitalWrite(RED_LED, (p % 20 == 0));
+    digitalWrite(YELLOW_LED, (p % 10 == 0));
+
+    delay(100);
+  }
+
+  allLEDsOff();
+  delay(400);
+}
+
+// ---------------- COUNTDOWN ----------------
+
+void countdown() {
+
+  unsigned long startTime = millis();
+
+  while (millis() - startTime < 10000UL) {
+
+    unsigned long elapsed = millis() - startTime;
+
+    int remaining = 10 - (elapsed / 1000);
+
+    int x = 110 - (elapsed * 100UL / 10000UL);
+
+    display.clearDisplay();
+
+    display.setTextSize(1);
+    display.setCursor(34, 2);
+    display.println("COUNTDOWN");
+
+    display.drawRect(8, 19, 112, 16, SSD1306_WHITE);
+
+    // Moving line from right to left
+    display.drawLine(x, 21, x, 32, SSD1306_WHITE);
+
+    display.setTextSize(2);
+    display.setCursor(40, 41);
+
+    if (remaining < 10) display.print("0");
+    display.print(remaining);
+
+    display.setTextSize(1);
+    display.setCursor(72, 47);
+    display.println("SEC");
+
+    display.display();
+
+    delay(25);
+  }
+
+  display.clearDisplay();
+
+  display.setTextSize(2);
+  display.setCursor(34, 23);
+  display.println("00:00");
+
+  display.display();
+
+  delay(700);
+}
+
+// ---------------- SURPRISE MESSAGE ----------------
+
+void surpriseMessage() {
+
+  display.clearDisplay();
+
+  display.setTextSize(1);
+  display.setCursor(10, 8);
+  display.println("YOU THOUGHT IT");
+
+  display.setCursor(10, 22);
+  display.println("WAS A BOMB?");
+
+  display.setTextSize(2);
+  display.setCursor(10, 42);
+  display.println("SURPRISE!");
+
+  display.display();
+
+  for (int i = 0; i < 4; i++) {
+
+    digitalWrite(RED_LED, HIGH);
+    digitalWrite(GREEN_LED, HIGH);
+    digitalWrite(YELLOW_LED, HIGH);
+
+    delay(180);
+
+    allLEDsOff();
+
+    delay(180);
+  }
+
+  delay(500);
+}
+
+// ---------------- ORIGINAL LED DANCE ----------------
+
+void ledDance() {
+
+  for (int i = 0; i < 5; i++) {
+
+    digitalWrite(RED_LED, HIGH);
+    delay(200);
+    digitalWrite(RED_LED, LOW);
+
+    digitalWrite(GREEN_LED, HIGH);
+    delay(200);
+    digitalWrite(GREEN_LED, LOW);
+
+    digitalWrite(YELLOW_LED, HIGH);
+    delay(200);
+    digitalWrite(YELLOW_LED, LOW);
+
+    digitalWrite(RED_LED, HIGH);
+    digitalWrite(GREEN_LED, HIGH);
+    digitalWrite(YELLOW_LED, HIGH);
+
+    delay(250);
+
+    allLEDsOff();
+    delay(150);
+  }
+}
+
+// ---------------- BIRTHDAY CAKE ----------------
+
+void drawCake() {
+
+  display.clearDisplay();
+
+  display.setTextSize(1);
+  display.setCursor(28, 0);
+  display.println("HAPPY BIRTHDAY!");
+
+  // Cake base
+  display.fillRoundRect(25, 36, 78, 18, 3, SSD1306_WHITE);
+
+  // Cake icing
+  display.drawLine(25, 36, 103, 36, SSD1306_BLACK);
+
+  display.fillCircle(38, 38, 3, SSD1306_BLACK);
+  display.fillCircle(53, 38, 3, SSD1306_BLACK);
+  display.fillCircle(68, 38, 3, SSD1306_BLACK);
+  display.fillCircle(83, 38, 3, SSD1306_BLACK);
+
+  // Candles
+  display.fillRect(39, 22, 4, 13, SSD1306_WHITE);
+  display.fillRect(62, 22, 4, 13, SSD1306_WHITE);
+  display.fillRect(85, 22, 4, 13, SSD1306_WHITE);
+
+  // Flames
+  display.fillTriangle(39, 20, 41, 13, 43, 20, SSD1306_WHITE);
+  display.fillTriangle(62, 20, 64, 13, 66, 20, SSD1306_WHITE);
+  display.fillTriangle(85, 20, 87, 13, 89, 20, SSD1306_WHITE);
+
+  display.setTextSize(1);
+  display.setCursor(30, 57);
+  display.println("MAKE A WISH!");
+
+  display.display();
+}
+
+// ---------------- LED MELODY DANCE ----------------
+
+void melodyLEDs(int i) {
+
+  switch (i % 6) {
+
+    case 0:
+      digitalWrite(RED_LED, HIGH);
+      digitalWrite(GREEN_LED, LOW);
+      digitalWrite(YELLOW_LED, LOW);
+      break;
+
+    case 1:
+      digitalWrite(RED_LED, LOW);
+      digitalWrite(GREEN_LED, HIGH);
+      digitalWrite(YELLOW_LED, LOW);
+      break;
+
+    case 2:
+      digitalWrite(RED_LED, LOW);
+      digitalWrite(GREEN_LED, LOW);
+      digitalWrite(YELLOW_LED, HIGH);
+      break;
+
+    case 3:
+      digitalWrite(RED_LED, HIGH);
+      digitalWrite(GREEN_LED, HIGH);
+      digitalWrite(YELLOW_LED, LOW);
+      break;
+
+    case 4:
+      digitalWrite(RED_LED, LOW);
+      digitalWrite(GREEN_LED, HIGH);
+      digitalWrite(YELLOW_LED, HIGH);
+      break;
+
+    case 5:
+      digitalWrite(RED_LED, HIGH);
+      digitalWrite(GREEN_LED, HIGH);
+      digitalWrite(YELLOW_LED, HIGH);
+      break;
+  }
+}
+
+// ---------------- BIRTHDAY MELODY ----------------
+
+void birthdaySound() {
+
+  // Original 25-note melody
+  const int melody[] = {
+    262, 262, 294, 262, 349, 330,
+    262, 262, 294, 262, 392, 349,
+    262, 262, 523, 440, 349, 330,
+    294, 466, 466, 440, 349, 392, 349
+  };
+
+  const int duration[] = {
+    300, 300, 600, 600, 600, 1000,
+    300, 300, 600, 600, 600, 1000,
+    300, 300, 600, 600, 600, 600,
+    600, 300, 300, 600, 600, 600, 1000
+  };
+
+  // Additional Happy Birthday Dear Tahir phrase
+  const int tahirMelody[] = {
+    262, 262, 294, 262, 349, 330,
+    262, 262, 294, 262, 392, 349,
+    349, 349, 440, 349, 523, 494
+  };
+
+  const int tahirDuration[] = {
+    300, 300, 600, 600, 600, 1000,
+    300, 300, 600, 600, 600, 1000,
+    300, 300, 600, 600, 600, 1000
+  };
+
+  int count = sizeof(melody) / sizeof(melody[0]);
+
+  int tahirCount = sizeof(tahirMelody) /
+                   sizeof(tahirMelody[0]);
+
+  // Play original 25 notes
+  for (int i = 0; i < count; i++) {
+
+    melodyLEDs(i);
+
+    tone(BUZZER_PIN, melody[i], duration[i]);
+
+    delay(duration[i] * 1.3);
+  }
+
+  // Small gap between melodies
+  noTone(BUZZER_PIN);
+  allLEDsOff();
+
+  delay(300);
+
+  // Play additional Dear Tahir melody
+  for (int i = 0; i < tahirCount; i++) {
+
+    melodyLEDs(i);
+
+    tone(BUZZER_PIN, tahirMelody[i],
+         tahirDuration[i]);
+
+    delay(tahirDuration[i] * 1.3);
+  }
+
+  // Finish melody
+  noTone(BUZZER_PIN);
+
+  allLEDsOff();
+}
+
+// ---------------- BRANDING SCREEN ----------------
+
+void brandingScreen() {
+
+  allLEDsOff();
+  digitalWrite(BUZZER_PIN, LOW);
+
+  display.clearDisplay();
+
+  display.setTextSize(1);
+  display.setCursor(24, 10);
+  display.println("PROJECT PRESENTED BY");
+
+  display.setTextSize(2);
+  display.setCursor(10, 29);
+  display.println("ER. TAHIR");
+
+  display.setCursor(16, 49);
+  display.println("INSIGHTS");
+
+  display.display();
+}
+
+// ---------------- CELEBRATION ----------------
+
+void celebration() {
+
+  capacitorWarning();
+
+  countdown();
+
+  surpriseMessage();
+
+  ledDance();
+
+  drawCake();
+
+  delay(1500);
+
+  birthdaySound();
+
+  brandingScreen();
+}
+
+// ---------------- SETUP ----------------
+
+void setup() {
+
+  pinMode(RED_LED, OUTPUT);
+  pinMode(GREEN_LED, OUTPUT);
+  pinMode(YELLOW_LED, OUTPUT);
+
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+
+  allLEDsOff();
+
+  digitalWrite(BUZZER_PIN, LOW);
+
+  // NodeMCU I2C:
+  // SDA = D2
+  // SCL = D1
+
+  Wire.begin(D2, D1);
+
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+
+    while (true) {
+      delay(100);
+    }
+  }
+
+  display.clearDisplay();
+  display.display();
+
+  standbyScreen();
+}
+
+// ---------------- MAIN LOOP ----------------
+
+void loop() {
+
+  if (digitalRead(BUTTON_PIN) == LOW) {
+
+    delay(50); // Button debounce
+
+    if (digitalRead(BUTTON_PIN) == LOW) {
+
+      celebration();
+
+      // Wait until button is released
+      while (digitalRead(BUTTON_PIN) == LOW) {
+        delay(10);
+      }
+
+      delay(300);
+
+      // Return to standby
+      standbyScreen();
+    }
+  }
+}
